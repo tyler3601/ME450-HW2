@@ -1,0 +1,6 @@
+simulation:
+  ros__parameters:
+    platform_height: 0.5
+    platform_length: 0.4
+    wheel_radius: 0.1
+    max_velocity: 1.0

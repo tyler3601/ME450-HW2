@@ -1,19 +1,61 @@
 <robot name="chained" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:include filename="macros.xacro"/>
+
+  <!-- BEGIN_CITATION [2] -->
+  <!-- BEGIN_CITATION [3] -->
+  <xacro:arg name="config" default="robot.yaml"/>
+  <xacro:property name="robot_config" value="${xacro.load_yaml('$(find brickbot)/config/robot.yaml')}" />
+  <!-- END_CITATION -->
+  <!-- BEGIN_CITATION [2] -->
+
   <xacro:property name="length" value="0.2" /><!-- The length of the first link-->
 
   <link name="base_link">
-    <xacro:box size="0.2 0.2 0.2"/>
+    <xacro:box size="0.2 0.2 0.2" color="0.91 0.39 1 1"/>
   </link>
 
-  <link name="link1">
-    <xacro:cylinder radius="2.0" length="0.3" />
+  <link name="stem">
+    <xacro:cylinder radius="0.02" length="0.2" color="1.00 0.76 0.03 1"/>
   </link>
 
-  <joint name="j01" type="continuous">
-    <origin xyz="0 0 ${2.0*length}"/>
-    <parent link="base_link" />
-    <child link="link1" />
+  <joint name="theta" type="continuous">
+    <parent link="base_link"/>
+    <child link="stem"/>
+    <origin xyz="0 0 -0.2" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
   </joint>
 
-</robot>
+  <link name="hinge">
+    <xacro:cylinder radius="0.03" length="0.3" color=".40 .23 .72 1"/>
+  </link>
+
+  <joint name="base_to_hinge" type="fixed">
+    <parent link="base_link"/>
+    <child link="hinge"/>
+    <origin xyz="0 0 0.25" rpy="0 0 0"/>
+  </joint>
+
+  <link name="platform">
+    <xacro:box size="${robot_config['simulation']['ros__parameters']['platform_length']} ${robot_config['simulation']['ros__parameters']['platform_length']} 0.02" color="0.00 0.59 0.53 1"/>
+  </link>
+
+
+  <joint name="alpha" type="continuous">
+    <parent link="hinge"/>
+    <child link="platform"/>
+    <origin xyz="0 0 0.16" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="wheel">
+    <xacro:cylinder radius="${robot_config['simulation']['ros__parameters']['wheel_radius']}" length="0.05" color="0.80 0.86 0.22 1"/>
+  </link>
+
+  <joint name="phi" type="continuous">
+    <parent link="stem"/>
+    <child link="wheel"/>
+    <origin xyz="0 0 -0.15" rpy="1.5708 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  </robot>

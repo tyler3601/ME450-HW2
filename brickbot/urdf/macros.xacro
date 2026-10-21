@@ -1,7 +1,10 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="cylinder" params="radius length">
+  <xacro:macro name="cylinder" params="radius length color">
     <visual>
+    <material name="">
+      <color rgba="${color}"/>
+    </material>
       <geometry>
         <cylinder length="${length}" radius="${radius}" />
       </geometry>
@@ -17,11 +20,14 @@
     </inertial>
   </xacro:macro>
 
-<xacro:macro name="box" params="size">
+<xacro:macro name="box" params="size color">
   <visual>
     <geometry>
       <box size="${size}"/>
     </geometry>
+    <material name="">
+      <color rgba="${color}"/>
+    </material>
   </visual>
 
   <collision>

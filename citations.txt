@@ -1,0 +1,14 @@
+[1] https://github.com/jkk-research/colors
+    Accessed on 10/18/2026.
+    Used as a reference for RGB color values in the Brickbot URDF.
+
+[2] ROS Xacro. /Xacro Wiki: Variables and Expressions; Loading YAML/.
+    https://github.com/ros/xacro/wiki
+    Accessed on 10/21/2026.
+    Used to understand xacro:arg, xacro:property, and load_yaml()
+    for loading robot configuration parameters.
+
+[3] Google Gemini, [model version]. Google. Used On: 10/21/2026.
+    Used to understand loading YAML configuration files into Xacro
+    using xacro:property and xacro.load_yaml().
+    Edited Transcript: ai_citations/gemini_xacro.txt
