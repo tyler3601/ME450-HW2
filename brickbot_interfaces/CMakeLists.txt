@@ -18,10 +18,10 @@ find_package(geometry_msgs REQUIRED)
 
 # Tell Cmake what files to generate interface definitions for
 rosidl_generate_interfaces(${PROJECT_NAME}
-     "msg/Tilt.msg"
-     "srv/Place.srv" 
-     DEPENDENCIES geometry_msgs 
-     )
+  "msg/Tilt.msg"
+  "srv/Place.srv"
+  DEPENDENCIES geometry_msgs
+)
 
 # Me adding code: END
 
