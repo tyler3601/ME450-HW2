@@ -16,3 +16,7 @@
 [4] Google Gemini. Assistance with ROS 2 JointState header timestamps.
 Prompt and full response: ai_citations/gemini_jointstate_header.txt
 Accessed October 21, 2026.
+
+[5] YouTube video. https://www.youtube.com/watch?v=2pzR8HyEuLk. Accessed October 21, 2026.
+
+[6] HyperPhysics, Georgia State University. "Inclined Plane." http://hyperphysics.phy-astr.gsu.edu/hbase/mincl.html. Accessed October 21, 2026.
