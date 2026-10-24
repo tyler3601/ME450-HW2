@@ -72,7 +72,22 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
-        link1:
+        hinge:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        platform:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        stem:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        wheel:
           Alpha: 1
           Show Axes: false
           Show Trail: false
@@ -94,7 +109,13 @@ Visualization Manager:
         All Enabled: true
         base_link:
           Value: true
-        link1:
+        hinge:
+          Value: true
+        platform:
+          Value: true
+        stem:
+          Value: true
+        wheel:
           Value: true
       Marker Scale: 1
       Name: TF
@@ -103,14 +124,31 @@ Visualization Manager:
       Show Names: true
       Tree:
         base_link:
-          link1:
-            {}
+          hinge:
+            platform:
+              {}
+          stem:
+            wheel:
+              {}
       Update Interval: 0
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: MarkerArray
+      Namespaces:
+        Value: true
+        arena: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: visualization_marker_array
       Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: link1
+    Fixed Frame: world
     Frame Rate: 30
   Name: root
   Tools:
@@ -153,7 +191,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 16.18052101135254
+      Distance: 10.345457077026367
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -189,5 +227,5 @@ Window Geometry:
   Views:
     collapsed: false
   Width: 1200
-  X: 60
-  Y: 60
+  X: 956
+  Y: 102
