@@ -1,0 +1,279 @@
+"""Simulate Brickbot robot."""
+
+import sys
+
+from brickbot_interfaces.msg import Tilt
+from geometry_msgs.msg import Twist
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from sensor_msgs.msg import JointState
+from brickbot.physics import Brick, Robot
+from visualization_msgs.msg import Marker, MarkerArray
+from geometry_msgs.msg import TransformStamped
+from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
+from tf2_ros import TransformBroadcaster
+
+import math
+
+
+class Simulation(Node):
+    """
+    Simulate Brickbot Robot.
+
+    Publishes
+    ---------
+    joint_states : sensor_msgs/msg/JointState - Current position of each of the robot's joints
+
+    Parameters
+    ----------
+    platform_height : flaot - Height parameter for robot platform
+    platform_length : float - Length of platform
+    wheel_radius : float - Radius of wheel
+    max_velocity : float - Maximum velocity of robot is capable of
+
+    Services
+    --------
+    place : brickbot_interfaces/srv/Place - Place a brick in the simulation
+    drop : std_srvs/srv/Empty - Drop the brick
+
+    Subscribes
+    ----------
+    cmd_vel : geometry_msgs/msg/Twist - Velocity of robot
+    tilt : brickbot_interfaces/msg/Tilt - Tilt of platform
+
+    """
+
+    def __init__(self):
+        """Create simulation node."""
+        super().__init__('simulation')
+        self.get_logger().info('Simulation Node')
+
+        self.declare_parameter('platform_height', 0.5)
+        self._platform_height = self.get_parameter('platform_height').value
+
+        self.declare_parameter('platform_length', 0.4)
+        self._platform_length = self.get_parameter('platform_length').value
+
+        self.declare_parameter('wheel_radius', 0.1)
+        self._wheel_radius = self.get_parameter('wheel_radius').value
+
+        self.declare_parameter('max_velocity', 0.1)
+        self._max_velocity = self.get_parameter('max_velocity').value
+
+        
+        self.declare_parameter('width', 5.0)
+        self._width = self.get_parameter('width').value
+
+        self.declare_parameter('length', 5.0)
+        self._length = self.get_parameter('length').value
+
+        # Initial robot position
+        self.declare_parameter('x0', 0.0)
+        self._x0 = self.get_parameter('x0').value
+
+        self.declare_parameter('y0', 0.0)
+        self._y0 = self.get_parameter('y0').value
+
+        self.declare_parameter('gravity', 9.81)
+        self._gravity = self.get_parameter('gravity').value
+
+        self.declare_parameter('timestep', 0.01)
+        self._timestep = self.get_parameter('timestep').value
+
+        # Initialize the joint angles
+        self._theta = 0.0
+        self._phi = 0.0
+
+        # Initialize Tilt Angle
+        self._tilt_angle = 0.0
+
+        # Initialize velocity command
+        self._velocity = Twist()
+
+        self._joint_pub = self.create_publisher(JointState, 'joint_states', 10)
+        self._arena_pub = self.create_publisher(MarkerArray, 'visualization_marker_array', 10)
+        
+        self._tmr = self.create_timer(self._timestep, self.timer_callback)
+        self._vel_cmd_sub = self.create_subscription(
+            Twist, 'cmd_vel', self.vel_cmd_callback, 10
+        )
+        self._tilt_sub = self.create_subscription(
+            Tilt, '/tilt', self.tilt_platform_callback, 10
+        )
+
+        self._static_broadcaster = StaticTransformBroadcaster(self)
+        world_odom_tf = TransformStamped()
+        world_odom_tf.header.stamp = self.get_clock().now().to_msg()
+        world_odom_tf.header.frame_id = 'world'
+        world_odom_tf.child_frame_id = 'odom'
+        world_odom_tf.transform.translation.x = self._x0
+        world_odom_tf.transform.translation.y = self._y0
+        world_odom_tf.transform.translation.z = 0.0
+        world_odom_tf.transform.rotation.w = 1.0
+        self._static_broadcaster.sendTransform(world_odom_tf)
+
+        self._tf_broadcaster = TransformBroadcaster(self)
+
+        self._robot = Robot((self._x0, self._y0, 0.0), self._timestep)
+
+
+    def timer_callback(self):
+        """Publish Joint Positions."""
+        forward_velocity_x = self._velocity.linear.x
+        forward_velocity_y = self._velocity.linear.y
+
+        # Calculate direction 
+        if forward_velocity_x != 0.0 or forward_velocity_y !=0:
+            self._theta = math.atan2(forward_velocity_y,forward_velocity_x)
+
+        # Call drive method from physics simulator
+        self._robot.drive((forward_velocity_x,forward_velocity_y))
+        self._robot.tilt(self._tilt_angle)
+
+        # Get updated state 
+        x, y, alpha = self._robot.configuration 
+
+        base_tf = TransformStamped()
+        base_tf.header.stamp = self.get_clock().now().to_msg()
+        base_tf.header.frame_id = 'odom'
+        base_tf.child_frame_id = 'base_link'
+        base_tf.transform.translation.x = x - self._x0
+        base_tf.transform.translation.y = y - self._y0
+        base_tf.transform.translation.z = 0.0
+        base_tf.transform.rotation.w = 1.0
+        self._tf_broadcaster.sendTransform(base_tf)
+
+        joint_msg = JointState()
+
+        # BEGIN_CITATION [4]
+        joint_msg.header.stamp = self.get_clock().now().to_msg()
+        # END_CITATION
+        joint_msg.name = ['alpha', 'theta', 'phi']
+        joint_msg.position = [alpha, self._theta, self._phi]
+        self._joint_pub.publish(joint_msg)
+
+        self.create_arena()
+
+    def vel_cmd_callback(self, vel_msg):
+        """Store velocity commands."""
+        self._velocity = vel_msg
+
+        self.get_logger().info(f'Received velocity: {self._velocity.linear.x}')
+
+    def tilt_platform_callback(self, tilt_msg):
+        """Store platform requested tilt angle."""
+        self._tilt_angle = tilt_msg.angle
+
+
+
+    def create_arena(self):
+        """Create Arena Elements"""
+        wall1 = Marker()
+        wall1.header.stamp = self.get_clock().now().to_msg()
+        wall1.header.frame_id = 'world'
+        wall1.ns = 'arena'
+        wall1.id = 0
+        wall1.type = Marker.CUBE
+        wall1.action = Marker.ADD
+        wall1.scale.x = self._length
+        wall1.scale.y = 0.1
+        wall1.scale.z = 0.5
+        wall1.pose.position.x = 0.0
+        wall1.pose.position.y = self._width / 2
+        wall1.pose.position.z = 0.25
+        wall1.pose.orientation.x = 0.0
+        wall1.pose.orientation.y = 0.0
+        wall1.pose.orientation.z = 0.0
+        wall1.pose.orientation.w = 1.0
+        wall1.color.r = 0.0
+        wall1.color.g = 0.3
+        wall1.color.b = 1.0
+        wall1.color.a = 1.0
+
+        wall2 = Marker()
+        wall2.header.stamp = self.get_clock().now().to_msg()
+        wall2.header.frame_id = 'world'
+        wall2.ns = 'arena'
+        wall2.id = 1
+        wall2.type = Marker.CUBE
+        wall2.action = Marker.ADD
+        wall2.scale.x = self._length
+        wall2.scale.y = 0.1
+        wall2.scale.z = 0.5
+        wall2.pose.position.x = 0.0
+        wall2.pose.position.y = -self._width / 2
+        wall2.pose.position.z = 0.25
+        wall2.pose.orientation.x = 0.0
+        wall2.pose.orientation.y = 0.0
+        wall2.pose.orientation.z = 0.0
+        wall2.pose.orientation.w = 1.0
+        wall2.color.r = 0.0
+        wall2.color.g = 0.3
+        wall2.color.b = 1.0
+        wall2.color.a = 1.0
+
+        wall3 = Marker()
+        wall3.header.stamp = self.get_clock().now().to_msg()
+        wall3.header.frame_id = 'world'
+        wall3.ns = 'arena'
+        wall3.id = 2
+        wall3.type = Marker.CUBE
+        wall3.action = Marker.ADD
+        wall3.scale.x = 0.1
+        wall3.scale.y = self._width
+        wall3.scale.z = 0.5
+        wall3.pose.position.x = - self._length / 2
+        wall3.pose.position.y = 0.0
+        wall3.pose.position.z = 0.25
+        wall3.pose.orientation.x = 0.0
+        wall3.pose.orientation.y = 0.0
+        wall3.pose.orientation.z = 0.0
+        wall3.pose.orientation.w = 1.0
+        wall3.color.r = 0.0
+        wall3.color.g = 0.3
+        wall3.color.b = 1.0
+        wall3.color.a = 1.0
+
+        wall4 = Marker()
+        wall4.header.stamp = self.get_clock().now().to_msg()
+        wall4.header.frame_id = 'world'
+        wall4.ns = 'arena'
+        wall4.id = 3
+        wall4.type = Marker.CUBE
+        wall4.action = Marker.ADD
+        wall4.scale.x = 0.1
+        wall4.scale.y = self._width
+        wall4.scale.z = 0.5
+        wall4.pose.position.x = self._length / 2
+        wall4.pose.position.y = 0.0
+        wall4.pose.position.z = 0.25
+        wall4.pose.orientation.x = 0.0
+        wall4.pose.orientation.y = 0.0
+        wall4.pose.orientation.z = 0.0
+        wall4.pose.orientation.w = 1.0
+        wall4.color.r = 0.0
+        wall4.color.g = 0.3
+        wall4.color.b = 1.0
+        wall4.color.a = 1.0
+
+        arena = MarkerArray()
+        arena.markers.append(wall1)
+        arena.markers.append(wall2)
+        arena.markers.append(wall3)
+        arena.markers.append(wall4)
+        self._arena_pub.publish(arena)
+
+
+def main(args=None):
+    """Entrypoint for the simulation ROS node."""
+    try:
+        with rclpy.init(args=args):
+            node = Simulation()
+            rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+
+
+if __name__ == '__main__':
+    main(sys.argv)
