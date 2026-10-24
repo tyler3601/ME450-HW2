@@ -10,6 +10,7 @@ from launch_ros.substitutions import ExecutableInPackage, FindPackageShare
 
 
 def generate_launch_description():
+    """Generate launch description for Brickbot visualizatoin."""
     return LaunchDescription(
         [
             Node(

@@ -1,3 +1,5 @@
+"""Configure Brickbot python package."""
+
 from setuptools import find_packages, setup
 
 package_name = 'brickbot'
@@ -15,7 +17,7 @@ setup(
         ('share/' + package_name + '/launch', ['launch/show_robot.launch.py']),
         (
             'share/' + package_name + '/config',
-            ['config/view_robot.rviz', 'config/robot.yaml','config/simulation.yaml'],
+            ['config/view_robot.rviz', 'config/robot.yaml', 'config/simulation.yaml'],
         ),
     ],
     package_data={'': ['py.typed']},

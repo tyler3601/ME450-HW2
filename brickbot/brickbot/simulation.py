@@ -1,20 +1,18 @@
 """Simulate Brickbot robot."""
 
+import math
 import sys
 
+from brickbot.physics import Robot
 from brickbot_interfaces.msg import Tilt
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import TransformStamped, Twist
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-from brickbot.physics import Brick, Robot
-from visualization_msgs.msg import Marker, MarkerArray
-from geometry_msgs.msg import TransformStamped
-from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 from tf2_ros import TransformBroadcaster
-
-import math
+from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
+from visualization_msgs.msg import Marker, MarkerArray
 
 
 class Simulation(Node):
@@ -61,7 +59,6 @@ class Simulation(Node):
         self.declare_parameter('max_velocity', 0.1)
         self._max_velocity = self.get_parameter('max_velocity').value
 
-        
         self.declare_parameter('width', 5.0)
         self._width = self.get_parameter('width').value
 
@@ -92,8 +89,10 @@ class Simulation(Node):
         self._velocity = Twist()
 
         self._joint_pub = self.create_publisher(JointState, 'joint_states', 10)
-        self._arena_pub = self.create_publisher(MarkerArray, 'visualization_marker_array', 10)
-        
+        self._arena_pub = self.create_publisher(
+            MarkerArray, 'visualization_marker_array', 10
+        )
+
         self._tmr = self.create_timer(self._timestep, self.timer_callback)
         self._vel_cmd_sub = self.create_subscription(
             Twist, 'cmd_vel', self.vel_cmd_callback, 10
@@ -117,22 +116,21 @@ class Simulation(Node):
 
         self._robot = Robot((self._x0, self._y0, 0.0), self._timestep)
 
-
     def timer_callback(self):
         """Publish Joint Positions."""
         forward_velocity_x = self._velocity.linear.x
         forward_velocity_y = self._velocity.linear.y
 
-        # Calculate direction 
-        if forward_velocity_x != 0.0 or forward_velocity_y !=0:
-            self._theta = math.atan2(forward_velocity_y,forward_velocity_x)
+        # Calculate direction
+        if forward_velocity_x != 0.0 or forward_velocity_y != 0:
+            self._theta = math.atan2(forward_velocity_y, forward_velocity_x)
 
         # Call drive method from physics simulator
-        self._robot.drive((forward_velocity_x,forward_velocity_y))
+        self._robot.drive((forward_velocity_x, forward_velocity_y))
         self._robot.tilt(self._tilt_angle)
 
-        # Get updated state 
-        x, y, alpha = self._robot.configuration 
+        # Get updated state
+        x, y, alpha = self._robot.configuration
 
         base_tf = TransformStamped()
         base_tf.header.stamp = self.get_clock().now().to_msg()
@@ -165,10 +163,8 @@ class Simulation(Node):
         """Store platform requested tilt angle."""
         self._tilt_angle = tilt_msg.angle
 
-
-
     def create_arena(self):
-        """Create Arena Elements"""
+        """Create Arena Elements."""
         wall1 = Marker()
         wall1.header.stamp = self.get_clock().now().to_msg()
         wall1.header.frame_id = 'world'
@@ -223,7 +219,7 @@ class Simulation(Node):
         wall3.scale.x = 0.1
         wall3.scale.y = self._width
         wall3.scale.z = 0.5
-        wall3.pose.position.x = - self._length / 2
+        wall3.pose.position.x = -self._length / 2
         wall3.pose.position.y = 0.0
         wall3.pose.position.z = 0.25
         wall3.pose.orientation.x = 0.0

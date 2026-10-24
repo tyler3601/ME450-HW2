@@ -17,15 +17,14 @@ class Brick:
         dt - timestep in seconds of the physics simulation
         """
         self._location = location
-        self._gravity = gravity 
-        self._side_length = side_length 
+        self._gravity = gravity
+        self._side_length = side_length
         self._dt = dt
         self._vz = 0.0
         self._ramp_vel = 0.0
 
-        # distance brick slides from its starting point 
-        self._brick_slide_distance
-
+        # distance brick slides from its starting point
+        self._brick_slide_distance = 0.0
 
     @property
     def position(self):
@@ -49,8 +48,7 @@ class Brick:
 
     def drop_gravity(self):
         """Update the brick's location by having it fall in gravity for one timestep."""
-
-        x,y,z = self._location
+        x, y, z = self._location
 
         # BEGIN_CITATION [5]
         z_new = z + self._vz * self._dt - 0.5 * self._gravity * self._dt**2
@@ -59,7 +57,6 @@ class Brick:
 
         self._location = (x, y, z_new)
 
-
     def slide_ramp(self, radians):
         """
         Update the brick's location as it slides on a frictionless ramp for one timestep.
@@ -67,10 +64,9 @@ class Brick:
         Args:
            radians - the angle of the ramp
         """
-
-        x,y,z = self._location
+        x, y, z = self._location
         a = -self._gravity * np.sin(radians)
-        #displacement along ramp
+        # displacement along ramp
         dr = self._ramp_vel * self._dt + 0.5 * a * self._dt**2
 
         x_new = x + dr * np.cos(radians)
@@ -78,16 +74,10 @@ class Brick:
 
         self._ramp_vel = self._ramp_vel + (a * self._dt)
 
-
         # Update brick slide distance -> use to track brick falling off platform
         self._brick_slide_distance += dr
 
         self._location = (x_new, y, z_new)
-
-
-
-
-
 
 
 class Robot:
