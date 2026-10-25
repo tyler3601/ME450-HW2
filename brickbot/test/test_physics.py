@@ -1,8 +1,8 @@
 """Unit tests for Brickbot Physics."""
 
-from brickbot.physics import Brick, Robot
 import numpy as np
 import pytest as pt
+from brickbot.physics import Brick, Robot
 
 
 def test_robot_drive():

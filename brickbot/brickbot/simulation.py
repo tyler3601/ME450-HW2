@@ -3,16 +3,19 @@
 import math
 import sys
 
-from brickbot.physics import Brick, Robot
-from brickbot_interfaces.msg import Tilt
-from geometry_msgs.msg import TransformStamped, Twist
 import rclpy
+from brickbot_interfaces.msg import Tilt
+from brickbot_interfaces.srv import Place
+from geometry_msgs.msg import TransformStamped, Twist
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
+from std_srvs.srv import Empty
 from tf2_ros import TransformBroadcaster
 from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 from visualization_msgs.msg import Marker, MarkerArray
+
+from brickbot.physics import Brick, Robot
 
 
 class Simulation(Node):
@@ -81,6 +84,8 @@ class Simulation(Node):
         self.declare_parameter('brick_side_length', 0.1)
         self._brick_side_length = self.get_parameter('brick_side_length').value
 
+        self._brick_dropped = False
+
         # Initialize the joint angles
         self._theta = 0.0
         self._phi = 0.0
@@ -96,12 +101,10 @@ class Simulation(Node):
         self._brick_pub = self.create_publisher(Marker, '/visualization_marker', 10)
 
         self._tmr = self.create_timer(self._timestep, self.timer_callback)
-        self._vel_cmd_sub = self.create_subscription(
-            Twist, 'cmd_vel', self.vel_cmd_callback, 10
-        )
-        self._tilt_sub = self.create_subscription(
-            Tilt, '/tilt', self.tilt_platform_callback, 10
-        )
+        self._vel_cmd_sub = self.create_subscription(Twist, 'cmd_vel', self.vel_cmd_callback, 10)
+        self._tilt_sub = self.create_subscription(Tilt, '/tilt', self.tilt_platform_callback, 10)
+        self._place_srv = self.create_service(Place, '/place', self.place_callback)
+        self._drop_srv = self.create_service(Empty, '/drop', self.drop_callback)
 
         self._static_broadcaster = StaticTransformBroadcaster(self)
         world_odom_tf = TransformStamped()
@@ -155,6 +158,9 @@ class Simulation(Node):
         joint_msg.position = [alpha, self._theta, self._phi]
         self._joint_pub.publish(joint_msg)
 
+        if self._brick_dropped == True:
+            self._brick.drop_gravity()
+
         self.create_arena()
         self.create_brick()
 
@@ -167,6 +173,21 @@ class Simulation(Node):
     def tilt_platform_callback(self, tilt_msg):
         """Store platform requested tilt angle."""
         self._tilt_angle = tilt_msg.angle
+
+    def place_callback(self, request, response):
+        """Place brick given location request."""
+        brick_x = request.position.x
+        brick_y = request.position.y
+        brick_z = request.position.z
+        self._brick.position = (brick_x, brick_y, brick_z)
+        return response
+
+    def drop_callback(self, request, response):
+        """Drop the Brick."""
+        self._brick_dropped = True
+        return response
+
+
 
     def create_arena(self):
         """Create Arena Elements."""
