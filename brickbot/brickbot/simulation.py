@@ -161,6 +161,13 @@ class Simulation(Node):
         if self._brick_dropped == True:
             self._brick.drop_gravity()
 
+            x, y, z = self._brick.position
+
+            # Collision Check
+            if z <= self._brick_side_length / 2:
+                self._brick.position = (x, y, self._brick_side_lengh / 2)
+                self._brick.position = False
+
         self.create_arena()
         self.create_brick()
 
