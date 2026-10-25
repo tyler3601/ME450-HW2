@@ -6,3 +6,4 @@ simulation:
     y0: 0.0
     gravity: 9.81
     timestep: 0.01
+    brick_side_length: 0.1

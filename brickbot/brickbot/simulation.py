@@ -3,7 +3,7 @@
 import math
 import sys
 
-from brickbot.physics import Robot
+from brickbot.physics import Brick, Robot
 from brickbot_interfaces.msg import Tilt
 from geometry_msgs.msg import TransformStamped, Twist
 import rclpy
@@ -78,6 +78,9 @@ class Simulation(Node):
         self.declare_parameter('timestep', 0.01)
         self._timestep = self.get_parameter('timestep').value
 
+        self.declare_parameter('brick_side_length', 0.1)
+        self._brick_side_length = self.get_parameter('brick_side_length').value
+
         # Initialize the joint angles
         self._theta = 0.0
         self._phi = 0.0
@@ -89,9 +92,8 @@ class Simulation(Node):
         self._velocity = Twist()
 
         self._joint_pub = self.create_publisher(JointState, 'joint_states', 10)
-        self._arena_pub = self.create_publisher(
-            MarkerArray, 'visualization_marker_array', 10
-        )
+        self._arena_pub = self.create_publisher(MarkerArray, '/visualization_marker_array', 10)
+        self._brick_pub = self.create_publisher(Marker, '/visualization_marker', 10)
 
         self._tmr = self.create_timer(self._timestep, self.timer_callback)
         self._vel_cmd_sub = self.create_subscription(
@@ -114,7 +116,9 @@ class Simulation(Node):
 
         self._tf_broadcaster = TransformBroadcaster(self)
 
+        # Create Robot and Brick Objects in Simulation Node
         self._robot = Robot((self._x0, self._y0, 0.0), self._timestep)
+        self._brick = Brick((self._x0, self._y0, self._platform_height), self._gravity, self._brick_side_length, self._timestep)
 
     def timer_callback(self):
         """Publish Joint Positions."""
@@ -152,6 +156,7 @@ class Simulation(Node):
         self._joint_pub.publish(joint_msg)
 
         self.create_arena()
+        self.create_brick()
 
     def vel_cmd_callback(self, vel_msg):
         """Store velocity commands."""
@@ -182,9 +187,9 @@ class Simulation(Node):
         wall1.pose.orientation.y = 0.0
         wall1.pose.orientation.z = 0.0
         wall1.pose.orientation.w = 1.0
-        wall1.color.r = 0.0
-        wall1.color.g = 0.3
-        wall1.color.b = 1.0
+        wall1.color.r = 0.13
+        wall1.color.g = 0.59
+        wall1.color.b = 0.95
         wall1.color.a = 1.0
 
         wall2 = Marker()
@@ -204,9 +209,9 @@ class Simulation(Node):
         wall2.pose.orientation.y = 0.0
         wall2.pose.orientation.z = 0.0
         wall2.pose.orientation.w = 1.0
-        wall2.color.r = 0.0
-        wall2.color.g = 0.3
-        wall2.color.b = 1.0
+        wall2.color.r = 0.13
+        wall2.color.g = 0.59
+        wall2.color.b = 0.95
         wall2.color.a = 1.0
 
         wall3 = Marker()
@@ -226,9 +231,9 @@ class Simulation(Node):
         wall3.pose.orientation.y = 0.0
         wall3.pose.orientation.z = 0.0
         wall3.pose.orientation.w = 1.0
-        wall3.color.r = 0.0
-        wall3.color.g = 0.3
-        wall3.color.b = 1.0
+        wall3.color.r = 0.13
+        wall3.color.g = 0.59
+        wall3.color.b = 0.95
         wall3.color.a = 1.0
 
         wall4 = Marker()
@@ -248,9 +253,9 @@ class Simulation(Node):
         wall4.pose.orientation.y = 0.0
         wall4.pose.orientation.z = 0.0
         wall4.pose.orientation.w = 1.0
-        wall4.color.r = 0.0
-        wall4.color.g = 0.3
-        wall4.color.b = 1.0
+        wall4.color.r = 0.13
+        wall4.color.g = 0.59
+        wall4.color.b = 0.95
         wall4.color.a = 1.0
 
         arena = MarkerArray()
@@ -259,6 +264,32 @@ class Simulation(Node):
         arena.markers.append(wall3)
         arena.markers.append(wall4)
         self._arena_pub.publish(arena)
+
+    def create_brick(self):
+        """Create brick visualization marker."""
+        brick = Marker()
+        brick.header.stamp = self.get_clock().now().to_msg()
+        brick.header.frame_id = 'world'
+        brick.ns = 'arena'
+        brick.id = 4
+        brick.type = Marker.CUBE
+        brick.action = Marker.ADD
+        brick.scale.x = self._brick_side_length
+        brick.scale.y = self._brick_side_length
+        brick.scale.z = self._brick_side_length
+        x, y, z = self._brick.position
+        brick.pose.position.x = x
+        brick.pose.position.y = y
+        brick.pose.position.z = z
+        brick.pose.orientation.x = 0.0
+        brick.pose.orientation.y = 0.0
+        brick.pose.orientation.z = 0.0
+        brick.pose.orientation.w = 1.0
+        brick.color.r = 0.91
+        brick.color.g = 0.12
+        brick.color.b = 0.39
+        brick.color.a = 1.0
+        self._brick_pub.publish(brick)
 
 
 def main(args=None):
