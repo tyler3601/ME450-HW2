@@ -137,14 +137,14 @@ class Simulation(Node):
         self._robot.tilt(self._tilt_angle)
 
         # Get updated state
-        x, y, alpha = self._robot.configuration
+        robot_x, robot_y, alpha = self._robot.configuration
 
         base_tf = TransformStamped()
         base_tf.header.stamp = self.get_clock().now().to_msg()
         base_tf.header.frame_id = 'odom'
         base_tf.child_frame_id = 'base_link'
-        base_tf.transform.translation.x = x - self._x0
-        base_tf.transform.translation.y = y - self._y0
+        base_tf.transform.translation.x = robot_x - self._x0
+        base_tf.transform.translation.y = robot_y - self._y0
         base_tf.transform.translation.z = 0.0
         base_tf.transform.rotation.w = 1.0
         self._tf_broadcaster.sendTransform(base_tf)
@@ -161,12 +161,23 @@ class Simulation(Node):
         if self._brick_dropped == True:
             self._brick.drop_gravity()
 
-            x, y, z = self._brick.position
+            brick_x, brick_y, brick_z = self._brick.position
+
+            # Check xy plane position
+            distance_x = abs(brick_x-robot_x)
+            distance_y = abs(brick_y-robot_y)
+
+            if distance_x <= (self._platform_length / 2 ) and distance_y <= (self._platform_length / 2 ) and brick_z <= .47:
+                self._brick.position = (brick_x, brick_y, .47)
+                self._brick.stop()
+                self._brick_dropped = False
+
 
             # Collision Check
-            if z <= self._brick_side_length / 2:
-                self._brick.position = (x, y, self._brick_side_lengh / 2)
-                self._brick.position = False
+            elif brick_z <= self._brick_side_length / 2:
+                self._brick.position = (brick_x, brick_y, self._brick_side_length / 2)
+                self._brick.stop()
+                self._brick_dropped = False
 
         self.create_arena()
         self.create_brick()
@@ -187,6 +198,8 @@ class Simulation(Node):
         brick_y = request.position.y
         brick_z = request.position.z
         self._brick.position = (brick_x, brick_y, brick_z)
+        self._brick.stop()
+        self._brick_dropped = False
         return response
 
     def drop_callback(self, request, response):

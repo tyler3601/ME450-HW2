@@ -79,6 +79,10 @@ class Brick:
 
         self._location = (x_new, y, z_new)
 
+    def stop(self):
+        """Stop brick vertical velocity."""
+        self._vz = 0.0
+
 
 class Robot:
     """Kepe track of robot state."""

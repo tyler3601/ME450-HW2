@@ -5,8 +5,8 @@
   <!-- BEGIN_CITATION [3] -->
   <xacro:arg name="config" default="robot.yaml"/>
   <xacro:property name="robot_config" value="${xacro.load_yaml('$(find brickbot)/config/robot.yaml')}" />
-  <!-- END_CITATION -->
-  <!-- BEGIN_CITATION [2] -->
+  <!-- END_CITATION [2] -->
+  <!-- BEGIN_CITATION [3wai] -->
 
   <xacro:property name="length" value="0.2" /><!-- The length of the first link-->
 
