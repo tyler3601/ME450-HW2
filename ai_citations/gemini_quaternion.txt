@@ -1,0 +1,40 @@
+My Prompt:
+
+brick.pose.orientation.x = 0.0
+
+brick.pose.orientation.y = 0.0
+
+brick.pose.orientation.z = 0.0
+
+brick.pose.orientation.w = 1.0 
+
+I have a ros2 helper function and need to update these quaternion values 
+so that there is a rotation by theta aboout y. please give math reasoning 
+for this as well 
+
+
+
+Gemini:
+
+To rotate by an angle $\theta$ about the y-axis, update the quaternion values as follows:PythonPythonimport math
+
+brick.pose.orientation.x = 0.0
+brick.pose.orientation.y = math.sin(theta / 2.0)
+brick.pose.orientation.z = 0.0
+brick.pose.orientation.w = math.cos(theta / 2.0)
+C++C++#include <cmath>
+
+brick.pose.orientation.x = 0.0;
+brick.pose.orientation.y = std::sin(theta / 2.0);
+brick.pose.orientation.z = 0.0;
+brick.pose.orientation.w = std::cos(theta / 2.0);
+Mathematical ReasoningA unit quaternion $q$ representing a 3D rotation by an angle $\theta$ around a unit axis vector $\mathbf{u} = (u_x, u_y, u_z)$ is defined by the axis-angle formula:$$q = \left( x, y, z, w \right) = \left( u_x \sin\left(\frac{\theta}{2}\right), u_y \sin\left(\frac{\theta}{2}\right), u_z \sin\left(\frac{\theta}{2}\right), \cos\left(\frac{\theta}{2}\right) \right)$$For a pure rotation about the y-axis:The unit direction vector is $\mathbf{u} = (0, 1, 0)$, so $u_x = 0$, $u_y = 1$, and $u_z = 0$.Substituting these components into the formula yields:$x = 0 \cdot \sin\left(\frac{\theta}{2}\right) = 0.0$$y = 1 \cdot \sin\left(\frac{\theta}{2}\right) = \sin\left(\frac{\theta}{2}\right)$$z = 0 \cdot \sin\left(\frac{\theta}{2}\right) = 0.0$$w = \cos\left(\frac{\theta}{2}\right)$Alternative: Using ROS 2 Helper LibrariesInstead of manual trigonometric calculations, ROS 2 standard practices recommend using built-in transform utilities to convert Euler angles (roll, pitch, yaw) directly to quaternions.In Python (using scipy or tf_transformations)Pythonfrom scipy.spatial.transform import Rotation as R
+
+# Rotation around y-axis (pitch) by theta radians
+r = R.from_euler('y', theta)
+q = r.as_quat()  # Returns [x, y, z, w]
+
+brick.pose.orientation.x = q[0]
+brick.pose.orientation.y = q[1]
+brick.pose.orientation.z = q[2]
+brick.pose.orientation.w = q[3]

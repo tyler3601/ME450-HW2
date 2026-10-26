@@ -27,3 +27,7 @@
 [7] pytest Development Team, “pytest Documentation: API Reference,” pytest Documentation. [Online]. 
     Available: https://docs.pytest.org/en/stable/reference/reference.html. 
     Accessed: Oct. 24, 2026.
+
+[8] Google Gemini. (2026, October 25). 
+Explanation of converting a rotation about the Y-axis into quaternion components 
+for a ROS 2 visualization marker. AI conversation saved in ai_citations/gemini_quaternion.txt. Used in brickbot/brickbot/simulation.py.

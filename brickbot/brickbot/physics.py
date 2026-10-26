@@ -36,6 +36,16 @@ class Brick:
         """
         return self._location
 
+    @property
+    def brick_slide_distance(self):
+        """
+        Get the brick's total movement along ramp.
+
+        Return:
+            int r distance moved on ramp
+        """
+        return self._brick_slide_distance
+
     @position.setter
     def position(self, pos):
         """
@@ -65,12 +75,12 @@ class Brick:
            radians - the angle of the ramp
         """
         x, y, z = self._location
-        a = -self._gravity * np.sin(radians)
+        a = self._gravity * np.sin(radians)
         # displacement along ramp
         dr = self._ramp_vel * self._dt + 0.5 * a * self._dt**2
 
         x_new = x + dr * np.cos(radians)
-        z_new = z + dr * np.sin(radians)
+        z_new = z - dr * np.sin(radians)
 
         self._ramp_vel = self._ramp_vel + (a * self._dt)
 

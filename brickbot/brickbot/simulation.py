@@ -47,44 +47,47 @@ class Simulation(Node):
 
     def __init__(self):
         """Create simulation node."""
-        super().__init__('simulation')
-        self.get_logger().info('Simulation Node')
+        super().__init__("simulation")
+        self.get_logger().info("Simulation Node")
 
-        self.declare_parameter('platform_height', 0.5)
-        self._platform_height = self.get_parameter('platform_height').value
+        self.declare_parameter("platform_height", 0.5)
+        self._platform_height = self.get_parameter("platform_height").value
 
-        self.declare_parameter('platform_length', 0.4)
-        self._platform_length = self.get_parameter('platform_length').value
+        self.declare_parameter("platform_length", 0.4)
+        self._platform_length = self.get_parameter("platform_length").value
 
-        self.declare_parameter('wheel_radius', 0.1)
-        self._wheel_radius = self.get_parameter('wheel_radius').value
+        self.declare_parameter("wheel_radius", 0.1)
+        self._wheel_radius = self.get_parameter("wheel_radius").value
 
-        self.declare_parameter('max_velocity', 0.1)
-        self._max_velocity = self.get_parameter('max_velocity').value
+        self.declare_parameter("max_velocity", 0.1)
+        self._max_velocity = self.get_parameter("max_velocity").value
 
-        self.declare_parameter('width', 5.0)
-        self._width = self.get_parameter('width').value
+        self.declare_parameter("width", 5.0)
+        self._width = self.get_parameter("width").value
 
-        self.declare_parameter('length', 5.0)
-        self._length = self.get_parameter('length').value
+        self.declare_parameter("length", 5.0)
+        self._length = self.get_parameter("length").value
 
         # Initial robot position
-        self.declare_parameter('x0', 0.0)
-        self._x0 = self.get_parameter('x0').value
+        self.declare_parameter("x0", 0.0)
+        self._x0 = self.get_parameter("x0").value
 
-        self.declare_parameter('y0', 0.0)
-        self._y0 = self.get_parameter('y0').value
+        self.declare_parameter("y0", 0.0)
+        self._y0 = self.get_parameter("y0").value
 
-        self.declare_parameter('gravity', 9.81)
-        self._gravity = self.get_parameter('gravity').value
+        self.declare_parameter("gravity", 9.81)
+        self._gravity = self.get_parameter("gravity").value
 
-        self.declare_parameter('timestep', 0.01)
-        self._timestep = self.get_parameter('timestep').value
+        self.declare_parameter("timestep", 0.01)
+        self._timestep = self.get_parameter("timestep").value
 
-        self.declare_parameter('brick_side_length', 0.1)
-        self._brick_side_length = self.get_parameter('brick_side_length').value
+        self.declare_parameter("brick_side_length", 0.1)
+        self._brick_side_length = self.get_parameter("brick_side_length").value
 
         self._brick_dropped = False
+        self._brick_on_platform = False
+        self._brick_robot_relative_distance_x = 0.0
+        self._brick_robot_relative_distance_y = 0.0
 
         # Initialize the joint angles
         self._theta = 0.0
@@ -93,24 +96,36 @@ class Simulation(Node):
         # Initialize Tilt Angle
         self._tilt_angle = 0.0
 
+        # Initialize quaternion
+        self._qx = 0.0
+        self._qy = 0.0
+        self._qz = 0.0
+        self._qw = 1.0
+
         # Initialize velocity command
         self._velocity = Twist()
 
-        self._joint_pub = self.create_publisher(JointState, 'joint_states', 10)
-        self._arena_pub = self.create_publisher(MarkerArray, '/visualization_marker_array', 10)
-        self._brick_pub = self.create_publisher(Marker, '/visualization_marker', 10)
+        self._joint_pub = self.create_publisher(JointState, "joint_states", 10)
+        self._arena_pub = self.create_publisher(
+            MarkerArray, "/visualization_marker_array", 10
+        )
+        self._brick_pub = self.create_publisher(Marker, "/visualization_marker", 10)
 
         self._tmr = self.create_timer(self._timestep, self.timer_callback)
-        self._vel_cmd_sub = self.create_subscription(Twist, 'cmd_vel', self.vel_cmd_callback, 10)
-        self._tilt_sub = self.create_subscription(Tilt, '/tilt', self.tilt_platform_callback, 10)
-        self._place_srv = self.create_service(Place, '/place', self.place_callback)
-        self._drop_srv = self.create_service(Empty, '/drop', self.drop_callback)
+        self._vel_cmd_sub = self.create_subscription(
+            Twist, "cmd_vel", self.vel_cmd_callback, 10
+        )
+        self._tilt_sub = self.create_subscription(
+            Tilt, "/tilt", self.tilt_platform_callback, 10
+        )
+        self._place_srv = self.create_service(Place, "/place", self.place_callback)
+        self._drop_srv = self.create_service(Empty, "/drop", self.drop_callback)
 
         self._static_broadcaster = StaticTransformBroadcaster(self)
         world_odom_tf = TransformStamped()
         world_odom_tf.header.stamp = self.get_clock().now().to_msg()
-        world_odom_tf.header.frame_id = 'world'
-        world_odom_tf.child_frame_id = 'odom'
+        world_odom_tf.header.frame_id = "world"
+        world_odom_tf.child_frame_id = "odom"
         world_odom_tf.transform.translation.x = self._x0
         world_odom_tf.transform.translation.y = self._y0
         world_odom_tf.transform.translation.z = 0.0
@@ -121,7 +136,12 @@ class Simulation(Node):
 
         # Create Robot and Brick Objects in Simulation Node
         self._robot = Robot((self._x0, self._y0, 0.0), self._timestep)
-        self._brick = Brick((self._x0, self._y0, self._platform_height), self._gravity, self._brick_side_length, self._timestep)
+        self._brick = Brick(
+            (self._x0, self._y0, self._platform_height),
+            self._gravity,
+            self._brick_side_length,
+            self._timestep,
+        )
 
     def timer_callback(self):
         """Publish Joint Positions."""
@@ -141,8 +161,8 @@ class Simulation(Node):
 
         base_tf = TransformStamped()
         base_tf.header.stamp = self.get_clock().now().to_msg()
-        base_tf.header.frame_id = 'odom'
-        base_tf.child_frame_id = 'base_link'
+        base_tf.header.frame_id = "odom"
+        base_tf.child_frame_id = "base_link"
         base_tf.transform.translation.x = robot_x - self._x0
         base_tf.transform.translation.y = robot_y - self._y0
         base_tf.transform.translation.z = 0.0
@@ -154,7 +174,7 @@ class Simulation(Node):
         # BEGIN_CITATION [4]
         joint_msg.header.stamp = self.get_clock().now().to_msg()
         # END_CITATION
-        joint_msg.name = ['alpha', 'theta', 'phi']
+        joint_msg.name = ["alpha", "theta", "phi"]
         joint_msg.position = [alpha, self._theta, self._phi]
         self._joint_pub.publish(joint_msg)
 
@@ -164,20 +184,68 @@ class Simulation(Node):
             brick_x, brick_y, brick_z = self._brick.position
 
             # Check xy plane position
-            distance_x = abs(brick_x-robot_x)
-            distance_y = abs(brick_y-robot_y)
+            distance_x = abs(brick_x - robot_x)
+            distance_y = abs(brick_y - robot_y)
 
-            if distance_x <= (self._platform_length / 2 ) and distance_y <= (self._platform_length / 2 ) and brick_z <= .47:
-                self._brick.position = (brick_x, brick_y, .47)
+            if (
+                distance_x <= (self._platform_length / 2)
+                and distance_y <= (self._platform_length / 2)
+                and brick_z <= 0.47
+            ):
+                self._brick.position = (brick_x, brick_y, 0.47)
                 self._brick.stop()
                 self._brick_dropped = False
-
+                self._brick_robot_relative_distance_x = brick_x - robot_x
+                self._brick_robot_relative_distance_y = brick_y - robot_y
+                self._brick_on_platform = True
 
             # Collision Check
             elif brick_z <= self._brick_side_length / 2:
                 self._brick.position = (brick_x, brick_y, self._brick_side_length / 2)
                 self._brick.stop()
                 self._brick_dropped = False
+
+        # Brick Landed on Platform
+        if self._brick_on_platform == True:
+            self._brick.slide_ramp(alpha)
+            brick_x, brick_y, brick_z = self._brick.position
+
+            # Use brick slide distance attribute from physics.py
+            # Add initial relative offset position to amount brick slides
+            distance_on_platform = (
+                self._brick_robot_relative_distance_x + self._brick.brick_slide_distance
+            )
+
+            # Check if brick falls off platform
+            if abs(distance_on_platform) > self._platform_length / 2:
+                self._brick_on_platform = False
+                self._brick.stop()
+
+            height_above_platform = 0.06
+            hinge_height = 0.41
+
+            # Extra term accounts for vertical offset of the brick
+            tilt_brick_x = distance_on_platform * math.cos(
+                alpha
+            ) + height_above_platform * math.sin(alpha)
+            tilt_brick_z = -distance_on_platform * math.sin(
+                alpha
+            ) + height_above_platform * math.cos(alpha)
+
+            # Now convert back to world coordinatees
+            brick_world_x = robot_x + tilt_brick_x
+            brick_world_y = robot_y + self._brick_robot_relative_distance_y
+            brick_world_z = hinge_height + tilt_brick_z
+
+            self._brick.position = (brick_world_x, brick_world_y, brick_world_z)
+
+            # Update quaternion so it slides properly
+            # BEGIN_CITATION [8]
+            self._qx = 0.0
+            self._qy = math.sin(self._tilt_angle / 2.0)
+            self._qz = 0.0
+            self._qw = math.cos(self._tilt_angle / 2.0)
+            # END_CITATION
 
         self.create_arena()
         self.create_brick()
@@ -186,7 +254,7 @@ class Simulation(Node):
         """Store velocity commands."""
         self._velocity = vel_msg
 
-        self.get_logger().info(f'Received velocity: {self._velocity.linear.x}')
+        self.get_logger().info(f"Received velocity: {self._velocity.linear.x}")
 
     def tilt_platform_callback(self, tilt_msg):
         """Store platform requested tilt angle."""
@@ -200,6 +268,14 @@ class Simulation(Node):
         self._brick.position = (brick_x, brick_y, brick_z)
         self._brick.stop()
         self._brick_dropped = False
+        self._brick_on_platform = False
+
+        # reset quaternion
+        self._qx = 0.0
+        self._qy = 0.0
+        self._qz = 0.0
+        self._qw = 1.0
+
         return response
 
     def drop_callback(self, request, response):
@@ -207,14 +283,12 @@ class Simulation(Node):
         self._brick_dropped = True
         return response
 
-
-
     def create_arena(self):
         """Create Arena Elements."""
         wall1 = Marker()
         wall1.header.stamp = self.get_clock().now().to_msg()
-        wall1.header.frame_id = 'world'
-        wall1.ns = 'arena'
+        wall1.header.frame_id = "world"
+        wall1.ns = "arena"
         wall1.id = 0
         wall1.type = Marker.CUBE
         wall1.action = Marker.ADD
@@ -235,8 +309,8 @@ class Simulation(Node):
 
         wall2 = Marker()
         wall2.header.stamp = self.get_clock().now().to_msg()
-        wall2.header.frame_id = 'world'
-        wall2.ns = 'arena'
+        wall2.header.frame_id = "world"
+        wall2.ns = "arena"
         wall2.id = 1
         wall2.type = Marker.CUBE
         wall2.action = Marker.ADD
@@ -257,8 +331,8 @@ class Simulation(Node):
 
         wall3 = Marker()
         wall3.header.stamp = self.get_clock().now().to_msg()
-        wall3.header.frame_id = 'world'
-        wall3.ns = 'arena'
+        wall3.header.frame_id = "world"
+        wall3.ns = "arena"
         wall3.id = 2
         wall3.type = Marker.CUBE
         wall3.action = Marker.ADD
@@ -279,8 +353,8 @@ class Simulation(Node):
 
         wall4 = Marker()
         wall4.header.stamp = self.get_clock().now().to_msg()
-        wall4.header.frame_id = 'world'
-        wall4.ns = 'arena'
+        wall4.header.frame_id = "world"
+        wall4.ns = "arena"
         wall4.id = 3
         wall4.type = Marker.CUBE
         wall4.action = Marker.ADD
@@ -310,8 +384,8 @@ class Simulation(Node):
         """Create brick visualization marker."""
         brick = Marker()
         brick.header.stamp = self.get_clock().now().to_msg()
-        brick.header.frame_id = 'world'
-        brick.ns = 'arena'
+        brick.header.frame_id = "world"
+        brick.ns = "arena"
         brick.id = 4
         brick.type = Marker.CUBE
         brick.action = Marker.ADD
@@ -322,10 +396,10 @@ class Simulation(Node):
         brick.pose.position.x = x
         brick.pose.position.y = y
         brick.pose.position.z = z
-        brick.pose.orientation.x = 0.0
-        brick.pose.orientation.y = 0.0
-        brick.pose.orientation.z = 0.0
-        brick.pose.orientation.w = 1.0
+        brick.pose.orientation.x = self._qx
+        brick.pose.orientation.y = self._qy
+        brick.pose.orientation.z = self._qz
+        brick.pose.orientation.w = self._qw
         brick.color.r = 0.91
         brick.color.g = 0.12
         brick.color.b = 0.39
@@ -343,5 +417,5 @@ def main(args=None):
         pass
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main(sys.argv)
