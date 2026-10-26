@@ -28,11 +28,11 @@ This ROS 2 package simulates a robot catching a falling brick.
    TODO: Add screenshot.
 
 ## My Remaining TODOs on this assignment 
-- [ ] **Control:** Implement movement toward `/goal_pose`, publish  `/cmd_vel`, calculate wheel odometry from `/joint_states`, and broadcast `odom` to `base_link` TF.
-- [ ] **Control:** Calculate odometry from `/joint_states`, and broadcast `odom` -> `base_link` TF.
-- [ ] **Catcher:** Detect falling brick using TF, and then publish `/goal_pose` to catch it.
-- [ ] **Catcher:** Be able to display an `"Unreachable"` marker and automatically tilt the platform after the brick is caught.
-- [ ] **Big Robot:** Create `big_robot.yaml` 
-- [ ] **Launch Files:** Complete `control.launch.xml` and `catcher.launch.xml`
-- [ ] **Testing:** Create Launch tests (`test_brick_launch.py`, `test_frames_launch.py`).
-- [ ] **Submission:** Add video/screenshots,
+- **Control:** Implement movement toward `/goal_pose`, publish  `/cmd_vel`, calculate wheel odometry from `/joint_states`, and broadcast `odom` to `base_link` TF.
+- **Control:** Calculate odometry from `/joint_states`, and broadcast `odom` -> `base_link` TF.
+- **Catcher:** Detect falling brick using TF, and then publish `/goal_pose` to catch it.
+- **Catcher:** Be able to display an `"Unreachable"` marker and automatically tilt the platform after the brick is caught.
+- **Big Robot:** Create `big_robot.yaml` 
+- **Launch Files:** Complete `control.launch.xml` and `catcher.launch.xml`
+- **Testing:** Create Launch tests (`test_brick_launch.py`, `test_frames_launch.py`).
+- **Submission:** Add video/screenshots,
