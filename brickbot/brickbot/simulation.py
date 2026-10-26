@@ -112,12 +112,8 @@ class Simulation(Node):
         self._brick_pub = self.create_publisher(Marker, "/visualization_marker", 10)
 
         self._tmr = self.create_timer(self._timestep, self.timer_callback)
-        self._vel_cmd_sub = self.create_subscription(
-            Twist, "cmd_vel", self.vel_cmd_callback, 10
-        )
-        self._tilt_sub = self.create_subscription(
-            Tilt, "/tilt", self.tilt_platform_callback, 10
-        )
+        self._vel_cmd_sub = self.create_subscription(Twist, "cmd_vel", self.vel_cmd_callback, 10)
+        self._tilt_sub = self.create_subscription(Tilt, "/tilt", self.tilt_platform_callback, 10)
         self._place_srv = self.create_service(Place, "/place", self.place_callback)
         self._drop_srv = self.create_service(Empty, "/drop", self.drop_callback)
 
@@ -151,6 +147,10 @@ class Simulation(Node):
         # Calculate direction
         if forward_velocity_x != 0.0 or forward_velocity_y != 0:
             self._theta = math.atan2(forward_velocity_y, forward_velocity_x)
+
+        # Calculate Speed and update wheel rotation
+        speed = math.sqrt(forward_velocity_x**2 + forward_velocity_y**2)
+        self._phi += (speed * self._timestep) / self._wheel_radius
 
         # Call drive method from physics simulator
         self._robot.drive((forward_velocity_x, forward_velocity_y))
@@ -405,6 +405,22 @@ class Simulation(Node):
         brick.color.b = 0.39
         brick.color.a = 1.0
         self._brick_pub.publish(brick)
+
+        brick_tf = TransformStamped()
+        brick_tf.header.stamp = self.get_clock().now().to_msg()
+        brick_tf.header.frame_id = "world"
+        brick_tf.child_frame_id = "brick"
+
+        brick_tf.transform.translation.x = x
+        brick_tf.transform.translation.y = y
+        brick_tf.transform.translation.z = z
+        brick_tf.transform.rotation.x = self._qx
+        brick_tf.transform.rotation.y = self._qy
+        brick_tf.transform.rotation.z = self._qz
+        brick_tf.transform.rotation.w = self._qw
+    
+        self._tf_broadcaster.sendTransform(brick_tf)
+
 
 
 def main(args=None):
