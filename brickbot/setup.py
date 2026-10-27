@@ -33,6 +33,9 @@ setup(
         ],
     },
     entry_points={
-        "console_scripts": ["simulation = brickbot.simulation:main"],
+        "console_scripts": ["simulation = brickbot.simulation:main",
+                            "catcher = brickbot.catcher:main",
+                            "controller = brickbot.controller:main"
+                            ],
     },
 )

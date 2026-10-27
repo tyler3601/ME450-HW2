@@ -47,6 +47,15 @@ def generate_launch_description():
                 ],
             ),
             Node(
+                package="brickbot",
+                executable="controller",
+                parameters=[
+                    PathJoinSubstitution(
+                        [FindPackageShare("brickbot"), "config", "robot.yaml"]
+                    ),
+                ],
+            ),
+            Node(
                 package="rviz2",
                 executable="rviz2",
                 arguments=[
