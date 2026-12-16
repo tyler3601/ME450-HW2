@@ -1,43 +1,111 @@
+# Brickbot – Autonomous Brick-Catching Robot
 
-# ME450 Embedded Systems Homework 2
-Author: Tyler Moran
+**Tyler Moran | Northwestern University | ME 450 Embedded Systems in Robotics**
 
-This ROS 2 package simulates a robot catching a falling brick.
+## Overview
 
-## Quickstart
-1. Use `ros2 launch brickbot show_robot.launch.py` to start the arena and robot simulation.
+Developed a ROS 2 simulation of a mobile robot that autonomously
+intercepts a falling brick using position feedback and a tilting
+platform.
 
-2. Use `ros2 service call /place brickbot_interfaces/srv/Place "{position: {x: 0.0, y: 0.0, z: 1.0}}"` to place a brick.
+The system integrates rigid-body kinematics, gravitational
+dynamics, closed-loop motion control, and coordinate
+transformations within a custom Python simulation visualized
+in RViz.
 
-3. Use `ros2 service call /drop std_srvs/srv/Empty "{}"` to drop a brick.
+## Demonstration
 
-4. Use `ros2 topic pub --once /tilt brickbot_interfaces/msg/Tilt "{angle: 0.5}"` to tilt the platform.
+DRAG VIDEO HERE
 
-5. Use `ros2 topic pub --once /tilt brickbot_interfaces/msg/Tilt "{angle: 0.0}"` to reset the platform.
+## Technical Features
 
-6. Use `ros2 run brickbot catcher` in a separate terminal to start the Catcher node.
+- Autonomous detection and interception of falling objects
+- Proportional position control
+- Wheel odometry
+- Gravitational and inclined-plane dynamics
+- Collision detection
+- TF2 coordinate transformations
+- URDF and Xacro robot modeling
+- Custom ROS 2 messages and services
+- Automated demonstration sequence
 
-7. Use `ros2 service call /place brickbot_interfaces/srv/Place "{position: {x: 0.0, y: 0.0, z: 1.0}}"` to place a brick directly above the robot. Then use `ros2 service call /drop std_srvs/srv/Empty "{}"` to drop it onto the platform.
+## System Architecture
 
-8. Use `ros2 topic pub --once /tilt brickbot_interfaces/msg/Tilt "{angle: 0.5}"` to tilt the platform and slide the brick off. Use `ros2 topic pub --once /tilt brickbot_interfaces/msg/Tilt "{angle: 0.0}"` to reset the platform.
+| Node | Function |
+|------|----------|
+| `simulation` | Simulates robot motion, brick dynamics, and collisions |
+| `controller` | Computes velocity commands and estimates robot position |
+| `catcher` | Detects falling bricks and publishes interception goals |
+| `demo` | Automates brick placement, release, and platform tilting |
+| `robot_state_publisher` | Publishes robot link transformations |
 
-9. Use `ros2 service call /place brickbot_interfaces/srv/Place "{position: {x: 1.0, y: 1.0, z: 1.0}}"` to place a brick farther away from the robot. Then use `ros2 service call /drop std_srvs/srv/Empty "{}"` to drop it. The Catcher node will detect the falling brick and the Controller will attempt to move the robot underneath it. I'm still working on finishing this part.
+## Installation
 
-10. Here is a video of the robot when the brick is within catching range.
+Clone the repository into a ROS 2 workspace.
 
-   TODO: Upload video as a GitHub issue attachment and embed it here.
+```bash
+mkdir -p ~/brickbot_ws/src
+cd ~/brickbot_ws/src
+git clone https://github.com/tyler3601/ME450-HW2.git
+```
 
-11. Here is a screenshot of the robot when the brick cannot be caught.
+Build and source the workspace.
 
-   TODO: Add screenshot.
+```bash
+cd ~/brickbot_ws
+colcon build --symlink-install
+source install/setup.bash
+```
 
-12. Here is a screenshot when `big_robot.yaml` is loaded by the `show_robot.launch.xml` launch file.
+## Running the Demonstration
 
-   TODO: Add screenshot.
+Launch the complete automated demonstration:
 
-## My Remaining TODOs on this assignment 
-- **Catcher:** Be able to display an `"Unreachable"` marker and automatically tilt the platform after the brick is caught.
-- **Big Robot:** Create `big_robot.yaml` 
-- **Launch Files:** Complete `control.launch.xml` and `catcher.launch.xml`
-- **Testing:** Create Launch tests (`test_brick_launch.py`, `test_frames_launch.py`).
-- **Submission:** Add video/screenshots,
+```bash
+ros2 launch brickbot demo.launch.xml
+```
+
+The demonstration automatically performs the following sequence:
+
+1. Initialize the robot and simulation environment.
+2. Place a brick above the robot.
+3. Release the brick under gravity.
+4. Detect the falling brick and command the robot toward it.
+5. Catch the brick on the platform.
+6. Tilt the platform to release the brick.
+7. Return the platform to its horizontal position.
+
+## Manual Control
+
+Launch the simulation and autonomous catcher:
+
+```bash
+ros2 launch brickbot catcher.launch.xml
+```
+
+In a separate sourced terminal, use the following commands.
+
+### Place a Brick
+
+```bash
+ros2 service call /place brickbot_interfaces/srv/Place "{position: {x: 0.23, y: 0.0, z: 2.0}}"
+```
+
+### Drop the Brick
+
+```bash
+ros2 service call /drop std_srvs/srv/Empty "{}"
+```
+
+### Tilt the Platform
+
+```bash
+ros2 topic pub --once /tilt brickbot_interfaces/msg/Tilt "{angle: -0.35}"
+```
+
+### Reset the Platform
+
+```bash
+ros2 topic pub --once /tilt brickbot_interfaces/msg/Tilt "{angle: 0.0}"
+```
+

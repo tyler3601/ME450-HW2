@@ -1,0 +1,12 @@
+<launch>
+
+    <!-- Launch simulation, controller, catcher and RViz -->
+    <include file="$(find-pkg-share brickbot)/launch/catcher.launch.xml"/>
+
+    <!-- Launch automatic demonstration -->
+    <node pkg="brickbot"
+          exec="demo"
+          name="demo"
+          output="screen"/>
+
+</launch>

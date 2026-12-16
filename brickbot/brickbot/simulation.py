@@ -86,6 +86,7 @@ class Simulation(Node):
 
         self._brick_dropped = False
         self._brick_on_platform = False
+        self._brick_left_platform = False
         self._brick_robot_relative_distance_x = 0.0
         self._brick_robot_relative_distance_y = 0.0
 
@@ -188,7 +189,8 @@ class Simulation(Node):
             distance_y = abs(brick_y - robot_y)
 
             if (
-                distance_x <= (self._platform_length / 2)
+                not self._brick_left_platform
+                and distance_x <= (self._platform_length / 2)
                 and distance_y <= (self._platform_length / 2)
                 and brick_z <= 0.47
             ):
@@ -219,6 +221,8 @@ class Simulation(Node):
             # Check if brick falls off platform
             if abs(distance_on_platform) > self._platform_length / 2:
                 self._brick_on_platform = False
+                self._brick_dropped = True
+                self._brick_left_platform = True
                 self._brick.stop()
 
             height_above_platform = 0.06

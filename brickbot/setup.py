@@ -14,7 +14,14 @@ setup(
             "share/" + package_name + "/urdf",
             ["urdf/robot.urdf.xacro", "urdf/macros.xacro"],
         ),
-        ("share/" + package_name + "/launch", ["launch/show_robot.launch.py"]),
+        (
+            "share/" + package_name + "/launch",
+            [
+                "launch/show_robot.launch.py",
+                "launch/catcher.launch.xml",
+                "launch/demo.launch.xml",
+            ],
+        ),
         (
             "share/" + package_name + "/config",
             ["config/view_robot.rviz", "config/robot.yaml", "config/simulation.yaml"],
@@ -33,9 +40,11 @@ setup(
         ],
     },
     entry_points={
-        "console_scripts": ["simulation = brickbot.simulation:main",
-                            "catcher = brickbot.catcher:main",
-                            "controller = brickbot.controller:main"
-                            ],
+        "console_scripts": [
+            "simulation = brickbot.simulation:main",
+            "catcher = brickbot.catcher:main",
+            "controller = brickbot.controller:main",
+            "demo = brickbot.demo:main",
+        ],
     },
 )

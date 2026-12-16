@@ -39,7 +39,7 @@ class Catcher(Node):
 
         self._goal_pub = self.create_publisher(PoseStamped, "/goal_pose", 10)
         self._marker_pub = self.create_publisher(Marker, "/visualization_marker", 10)
-        self._tilt_pub = self.create_publisher(PoseStamped, "/tilt", 10)
+        self._tilt_pub = self.create_publisher(Tilt, "/tilt", 10)
 
         self._timer = self.create_timer( 1.0 /10.0, self.timer_callback)
 

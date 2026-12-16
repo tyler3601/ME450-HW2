@@ -1,0 +1,12 @@
+<launch>
+
+    <!-- Launch robot simulation, controller and RViz -->
+    <include file="$(find-pkg-share brickbot)/launch/show_robot.launch.py"/>
+
+    <!-- Launch autonomous brick catcher -->
+    <node pkg="brickbot"
+          exec="catcher"
+          name="catcher"
+          output="screen"/>
+
+</launch>
