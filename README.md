@@ -1,8 +1,4 @@
-
-
-https://github.com/user-attachments/assets/12c2fa8a-1114-488e-97c0-2275c78adedc
-
-# Brickbot – Autonomous Brick-Catching Robot
+# Brick-Catching Robot
 
 **Tyler Moran | Northwestern University | ME 450 Embedded Systems in Robotics**
 
@@ -50,7 +46,7 @@ Clone the repository into a ROS 2 workspace.
 ```bash
 mkdir -p ~/brickbot_ws/src
 cd ~/brickbot_ws/src
-git clone https://github.com/tyler3601/ME450-HW2.git
+git clone https://github.com/tyler3601/Brick-Catching-Robot.git
 ```
 
 Build and source the workspace.
