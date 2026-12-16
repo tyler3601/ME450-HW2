@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/12c2fa8a-1114-488e-97c0-2275c78adedc
+
 # Brickbot – Autonomous Brick-Catching Robot
 
 **Tyler Moran | Northwestern University | ME 450 Embedded Systems in Robotics**
@@ -15,7 +19,7 @@ in RViz.
 
 ## Demonstration
 
-DRAG VIDEO HERE
+https://github.com/user-attachments/assets/12c2fa8a-1114-488e-97c0-2275c78adedc
 
 ## Technical Features
 
